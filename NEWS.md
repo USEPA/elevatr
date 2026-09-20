@@ -1,3 +1,9 @@
+elevatr 0.99.2 (development)
+=============
+# Performance
+- `SpatRaster` inputs to `get_elev_raster()` and `get_elev_point()` are converted to points directly from the cell coordinates instead of via `terra::as.points()` and a `SpatVector` to `sf` conversion.  The result is identical and 8-9x faster in the conversion step (4.6 s to 0.6 s for a 1000 x 1000 raster, 20 s to 2 s for 2000 x 2000).
+- `get_elev_raster()` and `get_elev_point(src = "aws")` no longer send a HEAD request for every AWS terrain tile before downloading it.  The HTTP status of each tile download is checked instead, halving the number of round trips to AWS.  Invalid tile URLs still produce the message "An AWS URL is invalid." and a NULL return.
+
 elevatr 0.99.1 (2025-09-09)
 =============
 # API Changes

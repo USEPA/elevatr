@@ -220,14 +220,6 @@ get_aws_terrain <- function(locations, z, prj, expand=NULL,
   
   urls  <-  sprintf("%s/%s/%s/%s.tif", base_url, z, tiles[,1], tiles[,2])
   
-  for(i in urls){
-    if(httr::http_error(i)) {
-      message("An AWS URL is invalid.")
-      return(NULL)
-    }
-  }
-  
-  
   dir <- tempdir()
   
   nurls <- length(urls)
@@ -239,6 +231,33 @@ get_aws_terrain <- function(locations, z, prj, expand=NULL,
     }
   }
   
+  # Download a single tile.  The HTTP status of the GET response is checked 
+  # here instead of with a separate HEAD request for every URL before 
+  # downloading, which doubled the number of round trips to AWS.
+  get_tile <- function(x){
+    tmpfile <- tempfile(tmpdir = tmp_dir, fileext = ".tif")
+    resp <- httr::GET(x, 
+                      httr::user_agent("elevatr R package (https://github.com/jhollist/elevatr)"),
+                      httr::write_disk(tmpfile,overwrite=TRUE), ...)
+    if(httr::http_error(resp)){
+      unlink(tmpfile)
+      # Classed condition so get_aws_terrain can distinguish an invalid tile 
+      # URL from other download errors.  Built inline so that parallel workers 
+      # need only httr, not the elevatr namespace.
+      stop(structure(class = c("elevatr_aws_url_error", "error", "condition"),
+                     list(message = paste("This url:", x, 
+                                          "returned HTTP status", 
+                                          httr::status_code(resp)), 
+                          call = NULL)))
+    }
+    if (!grepl("image/tif", httr::http_type(resp))) {
+      stop(paste("This url:", x,"did not return a tif"), call. = FALSE)
+    } 
+    attr(tmpfile, "source") <- 
+      httr::headers(resp)$'x-amz-meta-x-imagery-sources'
+    tmpfile
+  }
+  
   progressr::handlers(
     progressr::handler_progress(
       format = " Accessing raster elevation [:bar] :percent",
@@ -246,46 +265,35 @@ get_aws_terrain <- function(locations, z, prj, expand=NULL,
       width= 60
     ))
   
-  progressr::with_progress({
-  if(serial){
-    
-    p <- progressr::progressor(along = urls)
-    dem_list <- purrr::map(urls,
-                           function(x){
-                             p()
-                             tmpfile <- tempfile(tmpdir = tmp_dir, 
-                                                 fileext = ".tif")
-                             resp <- httr::GET(x, 
-                                               httr::user_agent("elevatr R package (https://github.com/jhollist/elevatr)"),
-                                               httr::write_disk(tmpfile,overwrite=TRUE), ...)
-                             if (!grepl("image/tif", httr::http_type(resp))) {
-                               stop(paste("This url:", x,"did not return a tif"), call. = FALSE)
-                             } 
-                             tmpfile2 <- tmpfile
-                             attr(tmpfile2, "source") <- 
-                               httr::headers(resp)$'x-amz-meta-x-imagery-sources'
-                             tmpfile2
-                           })
-  } else {
-    future::plan(future::multisession, workers = ncpu)
-    p <- progressr::progressor(along = urls)
-    dem_list <- furrr::future_map(urls,
-                                  function(x){
-                                    p()
-                                    tmpfile <- tempfile(tmpdir = tmp_dir, fileext = ".tif")
-                                    resp <- httr::GET(x, 
-                                                      httr::user_agent("elevatr R package (https://github.com/jhollist/elevatr)"),
-                                                      httr::write_disk(tmpfile,overwrite=TRUE), ...)
-                                    if (!grepl("image/tif", httr::http_type(resp))) {
-                                      stop(paste("This url:", x,"did not return a tif"), call. = FALSE)
-                                    } 
-                                    tmpfile2 <- tmpfile
-                                    attr(tmpfile2, "source") <- 
-                                      httr::headers(resp)$'x-amz-meta-x-imagery-sources'
-                                    tmpfile2
-                                  })
+  dem_list <- NULL
+  dl_error <- tryCatch({
+    progressr::with_progress({
+      if(serial){
+        p <- progressr::progressor(along = urls)
+        dem_list <- purrr::map(urls, function(x){
+          p()
+          get_tile(x)
+        })
+      } else {
+        future::plan(future::multisession, workers = ncpu)
+        p <- progressr::progressor(along = urls)
+        dem_list <- furrr::future_map(urls, function(x){
+          p()
+          get_tile(x)
+        })
+      }
+    })
+    NULL
+  }, error = function(e) e)
+  
+  if(!is.null(dl_error)){
+    if(serial==FALSE){future::plan(future::sequential)}
+    if(is_aws_url_error(dl_error)){
+      message("An AWS URL is invalid.")
+      return(NULL)
+    }
+    stop(dl_error)
   }
-  })
   
   merged_elevation_grid <- merge_rasters(dem_list, target_prj = prj, tmp_dir = tmp_dir)
   sources <- unlist(lapply(dem_list, function(x) attr(x, "source")))
