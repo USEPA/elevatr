@@ -67,9 +67,18 @@ loc_check <- function(locations, prj = NULL){
   } else if(any(class(locations) %in% c("SpatRaster", "SpatVector"))){
     
     sf_crs <- sf::st_crs(locations)
-    locations <- sf::st_as_sf(terra::as.points(locations, values = FALSE), 
-                              coords = terra::crds(locations, df = TRUE),
-                              crs = sf_crs)
+    if(inherits(locations, "SpatRaster")){
+      # Build the points for the non-NA cells directly from the cell 
+      # coordinates.  Going through terra::as.points() and then converting the 
+      # SpatVector to sf produced an identical object but was 20-25x slower 
+      # and materialised three full-size intermediates.
+      locations <- sf::st_as_sf(terra::crds(locations, df = TRUE), 
+                                coords = c("x", "y"), crs = sf_crs)
+    } else {
+      locations <- sf::st_as_sf(terra::as.points(locations, values = FALSE), 
+                                coords = terra::crds(locations, df = TRUE),
+                                crs = sf_crs)
+    }
     locations$elevation <- vector("numeric", nrow(locations))
     if((is.null(sf_crs) | is.na(sf_crs)) & is.null(prj)){
       stop("Please supply a valid sf crs via locations or prj.")
