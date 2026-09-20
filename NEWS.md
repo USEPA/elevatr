@@ -1,3 +1,8 @@
+elevatr 0.99.2 (development)
+=============
+# Performance
+- `get_elev_raster()` and `get_elev_point(src = "aws")` no longer send a HEAD request for every AWS terrain tile before downloading it.  The HTTP status of each tile download is checked instead, halving the number of round trips to AWS.  Invalid tile URLs still produce the message "An AWS URL is invalid." and a NULL return.
+
 elevatr 0.99.1 (2025-09-09)
 =============
 # API Changes

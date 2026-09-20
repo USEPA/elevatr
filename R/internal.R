@@ -242,3 +242,15 @@ get_opentopo_key <- function(){
   }
   Sys.getenv("OPENTOPO_KEY")
 }
+
+#' Test whether an error, possibly wrapped by purrr or furrr, is an AWS URL 
+#' error
+#' @param e a condition object
+#' @keywords internal
+is_aws_url_error <- function(e){
+  while(!is.null(e)){
+    if(inherits(e, "elevatr_aws_url_error")) return(TRUE)
+    e <- e$parent
+  }
+  FALSE
+}
