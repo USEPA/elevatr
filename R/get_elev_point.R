@@ -76,7 +76,7 @@
 #' }
 #'
 get_elev_point <- function(locations, prj = NULL, src = c("epqs", "aws"),
-                           ncpu = ifelse(future::availableCores() > 2, 2, 1),
+                           ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
                            overwrite = FALSE, ...){
   
   # First Check for internet
@@ -164,7 +164,7 @@ get_elev_point <- function(locations, prj = NULL, src = c("epqs", "aws"),
 #' @importFrom purrr map_dbl
 #' @keywords internal
 get_epqs <- function(locations, units = c("meters","feet"), 
-                     ncpu = ifelse(future::availableCores() > 2, 2, 1),
+                     ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
                      serial = NULL){
   
   ll_prj  <- "EPSG:4326"
@@ -324,7 +324,7 @@ get_epqs <- function(locations, units = c("meters","feet"),
 #' @export
 #' @keywords internal
 get_aws_points <- function(locations, z = 5, units = c("meters", "feet"),
-                           ncpu = ifelse(future::availableCores() > 2, 2, 1),
+                           ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
                            verbose = TRUE, ...){
   units <- match.arg(units)
   dem <- get_elev_raster(locations, z, ncpu = ncpu, verbose  = verbose, ...)

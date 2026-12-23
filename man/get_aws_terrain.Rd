@@ -15,7 +15,7 @@ get_aws_terrain(
   z,
   prj,
   expand = NULL,
-  ncpu = ifelse(future::availableCores() > 2, 2, 1),
+  ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
   serial = NULL,
   tmp_dir = tempdir(),
   ...

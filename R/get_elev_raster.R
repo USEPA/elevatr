@@ -92,7 +92,7 @@ get_elev_raster <- function(locations, z, prj = NULL,
                             expand = NULL, clip = c("tile", "bbox", "locations"), 
                             verbose = TRUE, neg_to_na = FALSE, 
                             override_size_check = FALSE, tmp_dir = tempdir(),
-                            ncpu = ifelse(future::availableCores() > 2, 2, 1),
+                            ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
                             ...){
   # First Check for internet
   if(!curl::has_internet()) {
@@ -207,7 +207,7 @@ get_elev_raster <- function(locations, z, prj = NULL,
 #' @keywords internal
 
 get_aws_terrain <- function(locations, z, prj, expand=NULL, 
-                            ncpu = ifelse(future::availableCores() > 2, 2, 1),
+                            ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
                             serial = NULL, tmp_dir = tempdir(), ...){
   # Expand (if needed) and re-project bbx to dd
   

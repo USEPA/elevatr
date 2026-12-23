@@ -69,3 +69,20 @@ test_that("Z of 1 or 0 works in get_tilexy",{
   expect_gt(max(res(sf_sm_1)), 0.27)
   expect_gt(max(res(sf_sm_0)), 0.54)
 })
+
+test_that("Default ncpu evaluates without deprecation warnings", {
+  fns <- list(
+    get_elev_point,
+    get_epqs,
+    get_aws_points,
+    get_elev_raster,
+    get_aws_terrain
+  )
+  for (fn in fns) {
+    expect_warning(
+      val <- eval(formals(fn)$ncpu, envir = environment(fn)),
+      NA
+    )
+    expect_true(is.numeric(val) && length(val) == 1L && val %in% c(1, 2))
+  }
+})
