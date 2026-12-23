@@ -7,7 +7,7 @@
 get_epqs(
   locations,
   units = c("meters", "feet"),
-  ncpu = ifelse(future::availableCores() > 2, 2, 1),
+  ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
   serial = NULL
 )
 }

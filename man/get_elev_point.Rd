@@ -8,7 +8,7 @@ get_elev_point(
   locations,
   prj = NULL,
   src = c("epqs", "aws"),
-  ncpu = ifelse(future::availableCores() > 2, 2, 1),
+  ncpu = ifelse(parallelly::availableCores() > 2, 2, 1),
   overwrite = FALSE,
   ...
 )

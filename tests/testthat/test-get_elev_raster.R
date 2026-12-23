@@ -93,7 +93,7 @@ test_that("A bad location file errors",{
 })
 
 test_that("Parallel processing works",{
-  serial_elev <- get_elev_raster(sf_sm, z = 6, serial = FALSE)
+  expect_warning(serial_elev <- get_elev_raster(sf_sm, z = 6, serial = FALSE), NA)
   aws <- get_elev_raster(locations = sf_sm, z = 6, src = "aws", serial = TRUE)
   
   #class

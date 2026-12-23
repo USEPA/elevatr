@@ -30,6 +30,7 @@ Imports:
     sf,
     terra,
     future,
+    parallelly,
     furrr,
     purrr,
     units,
